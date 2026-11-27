@@ -451,6 +451,9 @@
   .unlock p{
     font-size:12px; color:var(--ink-dim); letter-spacing:0.05em;
   }
+  .statsNote{
+    max-width:300px; margin:14px auto 0; padding:0 16px; font-size:10px; line-height:1.7; text-align:center; opacity:.55;
+  }
   .silentModeNote{
     font-size:11px;
     color:var(--gold-bright);
@@ -757,6 +760,7 @@
   <button id="unlockBtn" data-i18n="unlockBtn">タップして音を鳴らす</button>
   <p data-i18n="unlockSub">Tap to begin</p>
   <p class="silentModeNote" data-i18n="silentModeNote">※マナーモードの場合、音が鳴りません</p>
+  <p class="statsNote" data-i18n="statsNote">利用状況（アクセスや演奏の回数、おおよその地域、端末の種類）を記録しています。個人を特定する情報は保存しません</p>
 </div>
 
 <div class="wrap">
@@ -957,6 +961,7 @@
 </div>
 
 <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+<script src="/stats.js"></script>
 <script>
 // 来訪ログ(国別カウント)。失敗しても本体の体験には影響させない。
 // 自分の端末を集計から除外したい場合: ?owner=1 を付けたURLで一度だけアクセスすると、
@@ -1183,6 +1188,7 @@ function broadcastPlay(color, velocity){
 
 function setOnlineMode(on){
   onlineModeOn = on;
+  if (on && window.inorionStats) inorionStats.event('online');
   const box = document.getElementById('onlinePresence');
   const row = document.querySelector('.onlineModeRow');
   if (row) row.classList.toggle('onlineOn', on);
@@ -1593,6 +1599,7 @@ function playColor(color, el, pressure){
     try { navigator.vibrate(color === 'pink' ? 18 : 12); } catch(e) {}
   }
 
+  if (window.inorionStats) inorionStats.hit();
   const velocity = velocityGainFromPressure(pressure);
 
   const src = ctx.createBufferSource();
@@ -1640,6 +1647,7 @@ function playAttack(pressure){
     try { navigator.vibrate(20); } catch(e) {}
   }
 
+  if (window.inorionStats) inorionStats.hit();
   const velocity = velocityGainFromPressure(pressure);
 
   const src = ctx.createBufferSource();
@@ -1840,6 +1848,7 @@ const TEXTS = {
   unlockBtn: { ja: "タップして音を鳴らす", en: "Tap to begin" },
   unlockSub: { ja: "Tap to begin", en: "祈りの音、鳴らす" },
   silentModeNote: { ja: "※マナーモードの場合、音が鳴りません", en: "※Please turn off silent mode to hear sound" },
+  statsNote: { ja: "利用状況（アクセスや演奏の回数、おおよその地域、端末の種類）を記録しています。個人を特定する情報は保存しません", en: "We record usage (visits, play counts, approximate region and device type). No personally identifying information is stored." },
   panelResonance: { ja: "響き", en: "Resonance" },
   reverbLabel: { ja: "残響", en: "Reverb" },
   delayLabel: { ja: "こだま", en: "Echo" },
@@ -1991,6 +2000,7 @@ startVisualLoop();
 document.getElementById('unlockBtn').addEventListener('click', async () => {
   await initAudio();
   document.getElementById('unlock').classList.add('hidden');
+  if (window.inorionStats) inorionStats.event('start');
   const randomTrack = Math.random() < 0.5 ? 'forest' : 'ocean';
   setActiveBgm(randomTrack);
 });
