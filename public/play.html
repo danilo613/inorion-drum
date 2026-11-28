@@ -150,6 +150,14 @@
     aspect-ratio:1/1;
     margin-bottom:8px;
   }
+  /* 打面を叩く時に、画面が拡大されたり、動いたりしないようにする（速く叩くと「2回タップで拡大」、
+     両手で叩くと「2本指で拡大」と取られるため）。打面の外は、今まで通りスクロールできる */
+  html, body{ touch-action:manipulation; }
+  .disc-stage, .disc-stage *{
+    touch-action:none;
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+  }
   .halo{
     position:absolute; inset:-14%;
     border-radius:50%;
@@ -1674,6 +1682,20 @@ function playAttack(pressure){
     e.preventDefault();
     playAttack(e.pressure);
   });
+})();
+
+// ---- 打面の上の指は、ブラウザの拡大・スクロールに渡さない ----
+// iPhone（アプリの中のブラウザを含む）は、CSSの指定だけでは止まらないことがあるので、ここでも止める。
+// 音は pointerdown で鳴らしていて、それはこの指定より先に届くので、鳴り方は変わらない。
+(function(){
+  const stage = document.querySelector('.disc-stage');
+  if (!stage) return;
+  ['touchstart', 'touchmove', 'touchend'].forEach(type =>
+    stage.addEventListener(type, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+  stage.addEventListener('dblclick', e => e.preventDefault());
+  stage.addEventListener('contextmenu', e => e.preventDefault());
+  ['gesturestart', 'gesturechange'].forEach(type =>
+    document.addEventListener(type, e => { if (e.target.closest && e.target.closest('.disc-stage')) e.preventDefault(); }, { passive: false }));
 })();
 
 // ---- ambient BGM (forest / ocean, crossfaded) ----
